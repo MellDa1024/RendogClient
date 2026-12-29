@@ -2,26 +2,27 @@ package kr.rendog.client.hud
 
 import kr.rendog.client.config.Config
 import kr.rendog.client.service.LootPerMinuteService
-import net.fabricmc.fabric.api.client.rendering.v1.HudRenderCallback
-import net.minecraft.client.MinecraftClient
-import net.minecraft.client.gui.DrawContext
-import net.minecraft.text.Text
-import net.minecraft.text.TextColor
+import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElement
+import net.minecraft.client.DeltaTracker
+import net.minecraft.client.Minecraft
+import net.minecraft.client.gui.GuiGraphicsExtractor
+import net.minecraft.network.chat.Component
+import net.minecraft.network.chat.TextColor
 import kotlin.jvm.optionals.getOrNull
 import kotlin.math.roundToInt
 
 class LootPerMinuteHud(
     private val lootPerMinuteService: LootPerMinuteService
-): HudRenderCallback {
+): HudElement {
 
-    private val mc = MinecraftClient.getInstance()
+    private val mc = Minecraft.getInstance()
 
-    override fun onHudRender(drawContext: DrawContext, tickDelta: Float) {
+    override fun extractRenderState(drawContext: GuiGraphicsExtractor, tickDelta: DeltaTracker) {
         if (!Config.lootPerMinuteEnabled) return
-        val matrices = drawContext.matrices
+        val matrices = drawContext.pose()
 
-        val baseX = (mc.window.scaledWidth / 2.0f).roundToInt().toFloat()
-        val baseY = (mc.window.scaledHeight / 2.0f).roundToInt().toFloat()
+        val baseX = (mc.window.guiScaledWidth / 2.0f).roundToInt().toFloat()
+        val baseY = (mc.window.guiScaledHeight / 2.0f).roundToInt().toFloat()
 
         val x = if (Config.lootPerMinuteGUIX != 0.0) baseX * (1 + Config.lootPerMinuteGUIX.toFloat())
         else baseX
@@ -29,21 +30,21 @@ class LootPerMinuteHud(
         else baseY
 
         val scale = Config.lootPerMinuteGUIScale.toFloat()
-        matrices.push()
-        matrices.translate(x, y, 0.0f)
-        matrices.scale(scale, scale, scale)
+        matrices.pushMatrix()
+        matrices.translate(x, y)
+        matrices.scale(scale, scale)
 
         val lpm = lootPerMinuteService.getLPM()
-        val startColor = TextColor.parse(Config.lootPerMinuteGUIStartColor).result().getOrNull()
-        val endColor = TextColor.parse(Config.lootPerMinuteGUIEndColor).result().getOrNull()
+        val startColor = TextColor.parseColor(Config.lootPerMinuteGUIStartColor).result().getOrNull()
+        val endColor = TextColor.parseColor(Config.lootPerMinuteGUIEndColor).result().getOrNull()
         val color = if (startColor == null || endColor == null) {
             16777215
         } else {
-            getColor(startColor.rgb, endColor.rgb, (lpm / 250.0).coerceIn(0.0, 1.0))
+            getColor(startColor.value, endColor.value, (lpm / 250.0).coerceIn(0.0, 1.0))
         }
-        val text = Text.literal(Config.lootPerMinuteGUIPrefix).append(Text.literal(" $lpm").withColor(color))
-        drawContext.drawText(mc.textRenderer, text, -mc.textRenderer.getWidth("${Config.lootPerMinuteGUIPrefix} ") - mc.textRenderer.getWidth("$lpm") / 2, 0, 16777215, Config.lootPerMinuteGUITextShadow)
-        matrices.pop()
+        val text = Component.literal(Config.lootPerMinuteGUIPrefix).append(Component.literal(" $lpm").withColor(color))
+        drawContext.text(mc.font, text, -mc.font.width("${Config.lootPerMinuteGUIPrefix} ") - mc.font.width("$lpm") / 2, 0, -1, Config.lootPerMinuteGUITextShadow)
+        matrices.popMatrix()
     }
 
     private fun getColor(startColor: Int, endColor: Int, coefficient: Double): Int {

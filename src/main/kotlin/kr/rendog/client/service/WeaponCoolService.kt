@@ -3,9 +3,9 @@ package kr.rendog.client.service
 import kr.rendog.client.RendogClient
 import kr.rendog.client.data.CoolDownType
 import kr.rendog.client.registry.WeaponCoolRegistry
-import net.minecraft.entity.player.PlayerEntity
-import net.minecraft.item.ItemStack
-import net.minecraft.util.math.BlockPos
+import net.minecraft.world.entity.player.Player
+import net.minecraft.world.item.ItemStack
+import net.minecraft.core.BlockPos
 
 class WeaponCoolService(
     private val weaponCoolRegistry: WeaponCoolRegistry,
@@ -30,8 +30,8 @@ class WeaponCoolService(
     private var lastSwapTime = System.currentTimeMillis()
     private var lastSlot = 0
 
-    fun tryUpdate(player: PlayerEntity, weapon: ItemStack, type: CoolDownType) {
-        val weaponName = weapon.name.string
+    fun tryUpdate(player: Player, weapon: ItemStack, type: CoolDownType) {
+        val weaponName = weapon.hoverName.string
         val group = weaponDataService.getGroup(weaponName)
         val cd = weaponCoolRegistry.find(group)
         if (cd == null) weaponCoolRegistry.register(group)
@@ -88,17 +88,17 @@ class WeaponCoolService(
         }
     }
 
-    private fun isInVillage(player: PlayerEntity): Boolean {
-        val spawnPos = player.world.spawnPos
+    private fun isInVillage(player: Player): Boolean {
+        val spawnPos = player.level().respawnData.pos()
         return spawnPos in villageSpawnPositions
     }
 
-    private fun isInUnallowedWorld(player: PlayerEntity): Boolean {
-        val spawnPos = player.world.spawnPos
+    private fun isInUnallowedWorld(player: Player): Boolean {
+        val spawnPos = player.level().respawnData.pos()
         return spawnPos in unallowedSpawnPositions
     }
 
-    private fun isWeaponAllowedHere(player: PlayerEntity, weaponName: String): Boolean {
+    private fun isWeaponAllowedHere(player: Player, weaponName: String): Boolean {
         if (isInUnallowedWorld(player)) return false
         if (!isInVillage(player)) return true
         return weaponDataService.isAbleInVillage(weaponName)

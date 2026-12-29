@@ -3,25 +3,22 @@ package kr.rendog.client.handler
 import kr.rendog.client.data.CoolDownType
 import kr.rendog.client.service.WeaponCoolService
 import net.fabricmc.fabric.api.event.player.UseItemCallback
-import net.minecraft.entity.player.PlayerEntity
-import net.minecraft.item.ItemStack
-import net.minecraft.util.Hand
-import net.minecraft.util.TypedActionResult
-import net.minecraft.world.World
+import net.minecraft.world.entity.player.Player
+import net.minecraft.world.InteractionHand
+import net.minecraft.world.InteractionResult
+import net.minecraft.world.level.Level
 
 class RightClickHandler (
     private val weaponCoolService: WeaponCoolService
 ): UseItemCallback {
 
-    private val passResult = TypedActionResult.pass(ItemStack.EMPTY)
-
     //This is fine because RendogServer plays in Adventure Mode so...
-    override fun interact(player: PlayerEntity, world: World, hand: Hand): TypedActionResult<ItemStack> {
-        if (player.isSpectator) return passResult
-        if (hand != Hand.MAIN_HAND) return passResult
-        if (!world.isClient) return passResult
+    override fun interact(player: Player, world: Level, hand: InteractionHand): InteractionResult {
+        if (player.isSpectator) return InteractionResult.PASS
+        if (hand != InteractionHand.MAIN_HAND) return InteractionResult.PASS
+        if (!world.isClientSide) return InteractionResult.PASS
 
-        weaponCoolService.tryUpdate(player, player.inventory.mainHandStack, CoolDownType.RIGHT)
-        return passResult
+        weaponCoolService.tryUpdate(player, player.mainHandItem, CoolDownType.RIGHT)
+        return InteractionResult.PASS
     }
 }

@@ -15,6 +15,7 @@ import java.util.concurrent.ConcurrentHashMap
 class WeaponDataService {
     private companion object {
         private const val URL = "https://raw.githubusercontent.com/MellDa1024/RendogDataBase/main/WeaponDataV3.json"
+        private const val DATA_CHANNEL = "beta"
         private const val ERROR_MESSAGE_DELAY = 10000
     }
 
@@ -78,7 +79,7 @@ class WeaponDataService {
 
     private fun loadCoolDownData(coolDownData: WeaponDataList): Boolean {
         coolDown.clear()
-        if (!coolDownData.availableVersions.contains(RendogClient.VERSION.lowercase())) {
+        if (!coolDownData.availableVersions.contains(DATA_CHANNEL)) {
             RendogClient.LOG.error("Update your RendogClient to new version.")
             return false
         } else {

@@ -1,14 +1,14 @@
 package kr.rendog.client.utils
 
-import net.minecraft.client.MinecraftClient
-import net.minecraft.text.Text
+import net.minecraft.client.Minecraft
+import net.minecraft.network.chat.Component
 
 object MessageUtils {
-    private val mc = MinecraftClient.getInstance()
+    private val mc = Minecraft.getInstance()
 
     fun sendMessage(text: String) {
         val player = mc.player ?: return
-        player.sendMessage(Text.literal(text))
+        player.sendSystemMessage(Component.literal(text))
     }
 
     fun sendErrorMessage(text: String) {

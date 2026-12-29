@@ -1,71 +1,67 @@
-import groovy.json.JsonSlurper
 import org.jetbrains.kotlin.gradle.tasks.KotlinCompile
 
 plugins {
     id 'org.jetbrains.kotlin.jvm' version "$kotlinVersion"
-    id "fabric-loom" version "1.6.5"
-    id "com.github.johnrengelman.shadow" version "7.1.2"
+    id 'net.fabricmc.fabric-loom' version '1.20.2'
 }
 
-sourceCompatibility = targetCompatibility = JavaVersion.VERSION_17
-version project.modVersion
-group project.modGroup
+version = project.modVersion
+group = project.modGroup
 
-compileJava {
-    options.encoding = 'UTF-8'
+base {
+    archivesName = "RendogClient"
 }
 
 repositories {
     mavenCentral()
-    maven { url = "https://jitpack.io" }
     maven { url = "https://maven.terraformersmc.com/releases" }
     maven {
         url = "https://maven.nucleoid.xyz/"
         name = "Nucleoid"
     }
     maven { url = "https://api.modrinth.com/maven" }
-}
-
-loom {
-    accessWidenerPath = file("src/main/resources/rendogclient.accesswidener")
+    exclusiveContent {
+        forRepository { maven { url = uri("https://jitpack.io") } }
+        filter { includeModule("com.github.MellDa1024", "MidnightLib") }
+    }
 }
 
 dependencies {
     minecraft "com.mojang:minecraft:${project.minecraftVersion}"
-    mappings "net.fabricmc:yarn:${project.yarnMappings}:v2"
 
-    modImplementation "net.fabricmc:fabric-loader:${project.fabricLoaderVersion}"
-    modImplementation "net.fabricmc.fabric-api:fabric-api:${project.fabricApiVersion}"
-    modImplementation("com.terraformersmc:modmenu:${project.modmenuVersion}")
+    implementation "net.fabricmc:fabric-loader:${project.fabricLoaderVersion}"
+    implementation "net.fabricmc.fabric-api:fabric-api:${project.fabricApiVersion}"
+    implementation "com.terraformersmc:modmenu:${project.modmenuVersion}"
 
-    include(modImplementation("com.github.MellDa1024.MidnightLib:midnightlib-fabric:${project.midnightlibVersion}"))
-    include(modImplementation(fabricApi.module("fabric-resource-loader-v0", project.fabricApiVersion)))
-    include(modImplementation("net.fabricmc:fabric-language-kotlin:${fabricLanguageKotlinVersion}"))
-    include(implementation("org.reflections:reflections:${project.reflectionsVersion}")); include "org.javassist:javassist:${project.javassistVersion}"
+    include(implementation("com.github.MellDa1024:MidnightLib:${project.midnightlibVersion}") { transitive = false })
+    include(implementation("net.fabricmc:fabric-language-kotlin:${project.fabricLanguageKotlinVersion}"))
+
 }
-
 
 processResources {
-    def json = new JsonSlurper().parse(file("src/main/resources/fabric.mod.json"))
-    version = json.version
-}
-
-jar {
-    from("LICENSE") {
-        rename { "${it}_${project.archivesBaseName}"}
-    }
+    inputs.property("version", project.version)
+    filesMatching("fabric.mod.json") { expand(version: project.version) }
 }
 
 tasks.withType(JavaCompile).configureEach {
-    it.options.release.set(17)
+    options.encoding = "UTF-8"
+    options.release.set(25)
 }
 
-tasks.withType(KotlinCompile).all {
-    kotlinOptions {
-        jvmTarget = 17
+tasks.withType(KotlinCompile).configureEach {
+    compilerOptions {
+        jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_25)
     }
 }
 
 java {
+    sourceCompatibility = JavaVersion.VERSION_25
+    targetCompatibility = JavaVersion.VERSION_25
     withSourcesJar()
+}
+
+tasks.named("jar") {
+    from("LICENSE") {
+        rename { "${it}_${project.base.archivesName.get()}" }
+    }
 }

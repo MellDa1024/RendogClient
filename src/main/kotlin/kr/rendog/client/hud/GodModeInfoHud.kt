@@ -1,24 +1,25 @@
 package kr.rendog.client.hud
 
 import kr.rendog.client.config.Config
-import net.fabricmc.fabric.api.client.rendering.v1.HudRenderCallback
-import net.minecraft.client.MinecraftClient
-import net.minecraft.client.gui.DrawContext
-import net.minecraft.entity.effect.StatusEffects
-import net.minecraft.text.Text
+import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElement
+import net.minecraft.client.DeltaTracker
+import net.minecraft.client.Minecraft
+import net.minecraft.client.gui.GuiGraphicsExtractor
+import net.minecraft.world.effect.MobEffects
+import net.minecraft.network.chat.Component
 import kotlin.math.roundToInt
 
-class GodModeInfoHud: HudRenderCallback {
+class GodModeInfoHud: HudElement {
 
-    private val mc = MinecraftClient.getInstance()
+    private val mc = Minecraft.getInstance()
 
-    override fun onHudRender(drawContext: DrawContext, tickDelta: Float) {
+    override fun extractRenderState(drawContext: GuiGraphicsExtractor, tickDelta: DeltaTracker) {
         if (!Config.godModeInfoEnabled) return
         val player = mc.player ?: return
-        val matrices = drawContext.matrices
+        val matrices = drawContext.pose()
 
-        val baseX = (mc.window.scaledWidth / 2.0f).roundToInt().toFloat()
-        val baseY = (mc.window.scaledHeight / 2.0f).roundToInt().toFloat()
+        val baseX = (mc.window.guiScaledWidth / 2.0f).roundToInt().toFloat()
+        val baseY = (mc.window.guiScaledHeight / 2.0f).roundToInt().toFloat()
 
         val x = if (Config.godModeInfoGUIX != 0.0) baseX * (1 + Config.godModeInfoGUIX.toFloat())
         else baseX
@@ -26,23 +27,23 @@ class GodModeInfoHud: HudRenderCallback {
         else baseY
 
         val scale = Config.godModeInfoGUIScale.toFloat()
-        matrices.push()
-        matrices.translate(x, y, 0.0f)
-        matrices.scale(scale, scale, scale)
+        matrices.pushMatrix()
+        matrices.translate(x, y)
+        matrices.scale(scale, scale)
 
-        val luckEffect = player.getStatusEffect(StatusEffects.LUCK)
+        val luckEffect = player.getEffect(MobEffects.LUCK)
         if (luckEffect != null) {
             val duration = luckEffect.duration
             val texts = Config.godModeInfoText
                 .replace("&", "§")
-                .replace("%DURATION%", convert(duration, luckEffect.isInfinite))
-                .replace("%UNIT%", getUnit(duration, luckEffect.isInfinite))
-                .split("\\n").map { Text.literal(it) }
+                .replace("%DURATION%", convert(duration, luckEffect.isInfiniteDuration))
+                .replace("%UNIT%", getUnit(duration, luckEffect.isInfiniteDuration))
+                .split("\\n").map { Component.literal(it) }
             texts.forEachIndexed { index, text ->
-                drawContext.drawText(mc.textRenderer, text, -mc.textRenderer.getWidth(text) / 2, index * 9, 16777215, Config.godModeInfoGUITextShadow)
+                drawContext.text(mc.font, text, -mc.font.width(text) / 2, index * 9, -1, Config.godModeInfoGUITextShadow)
             }
         }
-        matrices.pop()
+        matrices.popMatrix()
     }
 
     private fun convert(duration: Int, isInfinite: Boolean): String {

@@ -1,26 +1,27 @@
 package kr.rendog.client.hud
 
 import kr.rendog.client.config.Config
-import net.fabricmc.fabric.api.client.rendering.v1.HudRenderCallback
-import net.minecraft.client.MinecraftClient
-import net.minecraft.client.gui.DrawContext
-import net.minecraft.text.Text
-import net.minecraft.text.TextColor
+import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElement
+import net.minecraft.client.DeltaTracker
+import net.minecraft.client.Minecraft
+import net.minecraft.client.gui.GuiGraphicsExtractor
+import net.minecraft.network.chat.Component
+import net.minecraft.network.chat.TextColor
 import kotlin.jvm.optionals.getOrNull
 import kotlin.math.roundToInt
 import kotlin.math.roundToLong
 
-class HealthHud: HudRenderCallback {
+class HealthHud: HudElement {
 
-    private val mc = MinecraftClient.getInstance()
+    private val mc = Minecraft.getInstance()
 
-    override fun onHudRender(drawContext: DrawContext, tickDelta: Float) {
+    override fun extractRenderState(drawContext: GuiGraphicsExtractor, tickDelta: DeltaTracker) {
         if (!Config.healthEnabled) return
         val player = mc.player ?: return
-        val matrices = drawContext.matrices
+        val matrices = drawContext.pose()
 
-        val baseX = (mc.window.scaledWidth / 2.0f).roundToInt().toFloat()
-        val baseY = (mc.window.scaledHeight / 2.0f).roundToInt().toFloat()
+        val baseX = (mc.window.guiScaledWidth / 2.0f).roundToInt().toFloat()
+        val baseY = (mc.window.guiScaledHeight / 2.0f).roundToInt().toFloat()
 
         val x = if (Config.healthGUIX != 0.0) baseX * (1 + Config.healthGUIX.toFloat())
         else baseX
@@ -28,19 +29,19 @@ class HealthHud: HudRenderCallback {
         else baseY
 
         val scale = Config.healthGUIScale.toFloat()
-        matrices.push()
-        matrices.translate(x, y, 0.0f)
-        matrices.scale(scale, scale, scale)
+        matrices.pushMatrix()
+        matrices.translate(x, y)
+        matrices.scale(scale, scale)
 
         val health = if (player.health == 20f) Config.maxHealth
         else Config.maxHealth / 20 * player.health
 
-        val color = if (health == Config.maxHealth) TextColor.parse(Config.healthGUIFullHealthColor).result().getOrNull() ?: TextColor.fromRgb(15898880)
-        else if (health > Config.lowHealthThreshold) TextColor.parse(Config.healthGUINormalColor).result().getOrNull() ?: TextColor.fromRgb(16777215)
-        else TextColor.parse(Config.healthGUILowHealthColor).result().getOrNull() ?: TextColor.fromRgb(10027008)
+        val color = if (health == Config.maxHealth) TextColor.parseColor(Config.healthGUIFullHealthColor).result().getOrNull() ?: TextColor.fromRgb(15898880)
+        else if (health > Config.lowHealthThreshold) TextColor.parseColor(Config.healthGUINormalColor).result().getOrNull() ?: TextColor.fromRgb(16777215)
+        else TextColor.parseColor(Config.healthGUILowHealthColor).result().getOrNull() ?: TextColor.fromRgb(10027008)
 
-        val text = Text.literal(Config.healthGUIPrefix).append(Text.literal(" ${health.roundToLong()}").withColor(color.rgb))
-        drawContext.drawText(mc.textRenderer, text, -mc.textRenderer.getWidth("${Config.healthGUIPrefix} ") - mc.textRenderer.getWidth("${health.roundToLong()}") / 2, 0, 16777215, Config.healthGUITextShadow)
-        matrices.pop()
+        val text = Component.literal(Config.healthGUIPrefix).append(Component.literal(" ${health.roundToLong()}").withColor(color.value))
+        drawContext.text(mc.font, text, -mc.font.width("${Config.healthGUIPrefix} ") - mc.font.width("${health.roundToLong()}") / 2, 0, -1, Config.healthGUITextShadow)
+        matrices.popMatrix()
     }
 }

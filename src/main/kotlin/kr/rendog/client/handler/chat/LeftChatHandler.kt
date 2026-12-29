@@ -4,7 +4,7 @@ import kr.rendog.client.config.Config
 import kr.rendog.client.data.CoolDownType
 import kr.rendog.client.service.WeaponCoolService
 import net.fabricmc.fabric.api.client.message.v1.ClientReceiveMessageEvents
-import net.minecraft.text.Text
+import net.minecraft.network.chat.Component
 import java.util.regex.Pattern
 
 class LeftChatHandler(
@@ -13,12 +13,12 @@ class LeftChatHandler(
     private val cdPattern = Pattern.compile("([0-9.]*)초")
     private val cdMinPattern = Pattern.compile("([0-9]*)분 ([0-9.]*)초")
 
-    override fun onReceiveGameMessage(message: Text, overlay: Boolean) {
+    override fun onReceiveGameMessage(message: Component, overlay: Boolean) {
         val leftClickChat = weaponCoolService.getLeftClickChat()
         if (leftClickChat == "") return
         weaponCoolService.resetLeftClickChat()
         val cooldown = message.siblings.getOrNull(12) ?: return
-        if (cooldown.style.color?.name != "yellow") return
+        if (cooldown.style.color?.value != 0xFFFF55) return
         if (!message.string.startsWith("   [ RD ]   재사용 대기시간이 ")) return
         if (System.currentTimeMillis() - weaponCoolService.getLastSwapTime() <= Config.cooldownChatDelay) return
 

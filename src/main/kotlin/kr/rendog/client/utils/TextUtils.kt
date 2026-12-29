@@ -1,9 +1,9 @@
 package kr.rendog.client.utils
 
-import net.minecraft.util.Formatting
+import net.minecraft.ChatFormatting
 
 object TextUtils {
     fun String.deColorize(): String {
-        return Formatting.strip(this)!!
+        return ChatFormatting.stripFormatting(this)!!
     }
 }

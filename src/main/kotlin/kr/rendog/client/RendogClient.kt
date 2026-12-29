@@ -23,7 +23,8 @@ import net.fabricmc.api.ClientModInitializer
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents
 import net.fabricmc.fabric.api.client.message.v1.ClientReceiveMessageEvents
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents
-import net.fabricmc.fabric.api.client.rendering.v1.HudRenderCallback
+import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry
+import net.minecraft.resources.Identifier
 import net.fabricmc.fabric.api.event.client.player.ClientPreAttackCallback
 import net.fabricmc.fabric.api.event.player.UseItemCallback
 import org.slf4j.Logger
@@ -34,7 +35,6 @@ class RendogClient : ClientModInitializer {
 
     companion object {
         const val MOD_ID = "rendogclient"
-        const val VERSION = "Final"
         val LOG: Logger = LoggerFactory.getLogger("RendogClient")
     }
 
@@ -46,18 +46,18 @@ class RendogClient : ClientModInitializer {
         val weaponCoolService = WeaponCoolService(weaponCoolRegistry, weaponDataService)
         val lootPerMinuteService = LootPerMinuteService()
 
-        HudRenderCallback.EVENT.register(CooldownHud(weaponCoolRegistry, weaponDataService))
-        HudRenderCallback.EVENT.register(HealthHud())
-        HudRenderCallback.EVENT.register(GodModeInfoHud())
-        HudRenderCallback.EVENT.register(PlayerModelHud())
-        HudRenderCallback.EVENT.register(LootPerMinuteHud(lootPerMinuteService))
+        HudElementRegistry.addLast(Identifier.fromNamespaceAndPath(MOD_ID, "cooldown"), CooldownHud(weaponCoolRegistry, weaponDataService))
+        HudElementRegistry.addLast(Identifier.fromNamespaceAndPath(MOD_ID, "health"), HealthHud())
+        HudElementRegistry.addLast(Identifier.fromNamespaceAndPath(MOD_ID, "godmodeinfo"), GodModeInfoHud())
+        HudElementRegistry.addLast(Identifier.fromNamespaceAndPath(MOD_ID, "playermodel"), PlayerModelHud())
+        HudElementRegistry.addLast(Identifier.fromNamespaceAndPath(MOD_ID, "lootperminute"), LootPerMinuteHud(lootPerMinuteService))
 
         ClientPlayConnectionEvents.JOIN.register(ServerJoinHandler())
 
         UseItemCallback.EVENT.register(RightClickHandler(weaponCoolService))
         ClientPreAttackCallback.EVENT.register(LeftClickHandler(weaponCoolService))
 
-        ClientTickEvents.START_WORLD_TICK.register(TickHandler(weaponCoolService))
+        ClientTickEvents.START_LEVEL_TICK.register(TickHandler(weaponCoolService))
 
         ClientReceiveMessageEvents.ALLOW_GAME.register(LootHandler(lootPerMinuteService))
         ClientReceiveMessageEvents.GAME.register(RightChatHandler(weaponCoolService))
