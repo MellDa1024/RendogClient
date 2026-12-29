@@ -1,30 +1,27 @@
 package kr.rendog.client.utils
 
-import java.net.URL
+import java.net.URI
 import javax.net.ssl.HttpsURLConnection
 
 object ConnectionUtils {
+    private const val CONNECT_TIMEOUT_MS = 5_000
+    private const val READ_TIMEOUT_MS = 5_000
 
-    fun requestRawJsonFrom(url: String, catch: (Exception) -> Unit = { it.printStackTrace() }): String? {
-        return runConnection(url, { connection ->
-            connection.setRequestProperty("Content-Type", "application/json; charset=UTF-8")
-            connection.requestMethod = "GET"
-            connection.inputStream.readBytes().toString(Charsets.UTF_8)
-        }, catch)
-    }
-
-    fun <T> runConnection(url: String, block: (HttpsURLConnection) -> T?, catch: (Exception) -> Unit = { it.printStackTrace() }): T? {
-        (URL(url).openConnection() as HttpsURLConnection).run {
-            return try {
-                doOutput = true
-                doInput = true
-                block(this)
-            } catch (e: Exception) {
-                catch(e)
-                null
+    fun requestRawJsonFrom(url: String, onError: (Exception) -> Unit = { it.printStackTrace() }): String? {
+        return try {
+            val connection = URI.create(url).toURL().openConnection() as HttpsURLConnection
+            try {
+                connection.requestMethod = "GET"
+                connection.connectTimeout = CONNECT_TIMEOUT_MS
+                connection.readTimeout = READ_TIMEOUT_MS
+                connection.setRequestProperty("Accept", "application/json")
+                connection.inputStream.bufferedReader(Charsets.UTF_8).use { it.readText() }
             } finally {
-                disconnect()
+                connection.disconnect()
             }
+        } catch (e: Exception) {
+            onError(e)
+            null
         }
     }
 }
