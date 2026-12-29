@@ -5,7 +5,6 @@ import kr.rendog.client.data.CoolDownType
 import kr.rendog.client.registry.WeaponCoolRegistry
 import kr.rendog.client.service.WeaponDataService
 import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElement
-import net.minecraft.client.DeltaTracker
 import net.minecraft.client.Minecraft
 import net.minecraft.client.gui.GuiGraphicsExtractor
 import net.minecraft.world.entity.player.Player
@@ -21,7 +20,7 @@ class CooldownHud (
 
     private val mc = Minecraft.getInstance()
 
-    override fun extractRenderState(drawContext: GuiGraphicsExtractor, tickDelta: DeltaTracker) {
+    override fun extractRenderState(drawContext: GuiGraphicsExtractor) {
         if (!Config.cooldownEnabled) return
         val player = mc.player ?: return
         val matrices = drawContext.pose()

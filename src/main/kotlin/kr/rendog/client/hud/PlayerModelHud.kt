@@ -2,7 +2,6 @@ package kr.rendog.client.hud
 
 import kr.rendog.client.config.Config
 import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElement
-import net.minecraft.client.DeltaTracker
 import net.minecraft.client.Minecraft
 import net.minecraft.client.gui.GuiGraphicsExtractor
 import net.minecraft.util.Mth
@@ -17,7 +16,7 @@ class PlayerModelHud : HudElement {
 
     private val mc = Minecraft.getInstance()
 
-    override fun extractRenderState(drawContext: GuiGraphicsExtractor, tickDelta: DeltaTracker) {
+    override fun extractRenderState(drawContext: GuiGraphicsExtractor) {
         if (!Config.playerModelEnabled) return
         val player = mc.player ?: return
 
@@ -33,7 +32,7 @@ class PlayerModelHud : HudElement {
 
         val scale = Config.playerModelGUIScale.toFloat()
 
-        val partialTick = tickDelta.getGameTimeDeltaPartialTick(false)
+        val partialTick = mc.deltaTracker.getGameTimeDeltaPartialTick(false)
         val yaw = if (Config.playerModelEmulateYaw) Mth.wrapDegrees(player.getViewYRot(partialTick) + 180f) else 0f
         val pitch = if (Config.playerModelEmulatePitch) player.getViewXRot(partialTick) else 0f
 

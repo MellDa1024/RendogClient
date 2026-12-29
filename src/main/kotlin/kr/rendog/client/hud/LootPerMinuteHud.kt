@@ -3,7 +3,6 @@ package kr.rendog.client.hud
 import kr.rendog.client.config.Config
 import kr.rendog.client.service.LootPerMinuteService
 import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElement
-import net.minecraft.client.DeltaTracker
 import net.minecraft.client.Minecraft
 import net.minecraft.client.gui.GuiGraphicsExtractor
 import net.minecraft.network.chat.Component
@@ -17,7 +16,7 @@ class LootPerMinuteHud(
 
     private val mc = Minecraft.getInstance()
 
-    override fun extractRenderState(drawContext: GuiGraphicsExtractor, tickDelta: DeltaTracker) {
+    override fun extractRenderState(drawContext: GuiGraphicsExtractor) {
         if (!Config.lootPerMinuteEnabled) return
         val matrices = drawContext.pose()
 
